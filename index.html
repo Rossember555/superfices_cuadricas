@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Superficies Cuádricas — Análisis de Trazas</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-layout">
+        <div id="canvas-container" class="canvas-container">
+            <div class="header-overlay glass">
+                <h1 class="header-title">Superficies Cuádricas</h1>
+                <p class="header-subtitle">Análisis de Trazas Interactivo</p>
+            </div>
+            <div id="trace-info-overlay" class="trace-info glass hidden">
+                <div id="trace-info-content" style="font-size:0.75rem;display:flex;flex-direction:column;gap:4px;">
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="icon-label" style="margin-bottom:12px;">
+                    <i data-lucide="box"></i>
+                    <span>Superficie Cuádrica</span>
+                </div>
+                <select id="quadric-select" class="select-quadric">
+                    <option value="ellipsoid">Elipsoide</option>
+                    <option value="hyperboloid1">Hiperboloide de 1 hoja</option>
+                    <option value="hyperboloid2">Hiperboloide de 2 hojas</option>
+                    <option value="cone">Cono elíptico</option>
+                    <option value="paraboloid_e">Paraboloide elíptico</option>
+                    <option value="paraboloid_h">Paraboloide hiperbólico</option>
+                    <option value="cylinder_e">Cilindro elíptico</option>
+                    <option value="cylinder_h">Cilindro hiperbólico</option>
+                    <option value="cylinder_p">Cilindro parabólico</option>
+                </select>
+                <div id="equation-display" class="equation-box" style="margin-top:12px;"></div>
+            </div>
+
+            <div class="sidebar-scroll">
+                <!-- Parameters -->
+                <div>
+                    <h3 class="section-title">
+                        <i data-lucide="sliders-horizontal"></i> Parámetros
+                    </h3>
+                    <div class="param-box">
+                        <div class="param-row">
+                            <span class="param-label text-indigo">a</span>
+                            <input type="range" id="param-a" min="0.5" max="5" step="0.1" value="2"
+                                class="param-slider accent-indigo">
+                            <span id="val-a" class="param-value">2.0</span>
+                        </div>
+                        <div class="param-row">
+                            <span class="param-label text-violet">b</span>
+                            <input type="range" id="param-b" min="0.5" max="5" step="0.1" value="2"
+                                class="param-slider accent-violet">
+                            <span id="val-b" class="param-value">2.0</span>
+                        </div>
+                        <div id="param-c-row" class="param-row">
+                            <span class="param-label text-fuchsia">c</span>
+                            <input type="range" id="param-c" min="0.5" max="5" step="0.1" value="3"
+                                class="param-slider accent-fuchsia">
+                            <span id="val-c" class="param-value">3.0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Center -->
+                <div>
+                    <h3 class="section-title">
+                        <i data-lucide="move-3d"></i> Centro (h, k, l)
+                    </h3>
+                    <div class="param-box">
+                        <div class="param-row">
+                            <span class="param-label text-amber">h</span>
+                            <input type="range" id="center-h" min="-5" max="5" step="0.1" value="0"
+                                class="param-slider accent-amber">
+                            <span id="val-h" class="param-value">0.0</span>
+                        </div>
+                        <div class="param-row">
+                            <span class="param-label text-orange">k</span>
+                            <input type="range" id="center-k" min="-5" max="5" step="0.1" value="0"
+                                class="param-slider accent-orange">
+                            <span id="val-k" class="param-value">0.0</span>
+                        </div>
+                        <div class="param-row">
+                            <span class="param-label text-yellow">l</span>
+                            <input type="range" id="center-l" min="-5" max="5" step="0.1" value="0"
+                                class="param-slider accent-yellow">
+                            <span id="val-l" class="param-value">0.0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Traces -->
+                <div>
+                    <h3 class="section-title">
+                        <i data-lucide="scissors"></i> Análisis de Trazas
+                    </h3>
+                    <div class="param-box" style="gap:12px;">
+                        <div class="trace-row">
+                            <div class="trace-header">
+                                <label class="trace-check-label">
+                                    <input type="checkbox" id="trace-x-check" class="trace-check accent-rose">
+                                    <span class="trace-axis-name text-rose">x = k</span>
+                                </label>
+                                <span id="trace-x-val" class="trace-val">0.0</span>
+                            </div>
+                            <input type="range" id="trace-x-slider" min="-5" max="5" step="0.1" value="0"
+                                class="accent-rose" style="width:100%;">
+                            <div id="trace-x-info" class="trace-label text-rose hidden"></div>
+                        </div>
+                        <div class="trace-row">
+                            <div class="trace-header">
+                                <label class="trace-check-label">
+                                    <input type="checkbox" id="trace-y-check" class="trace-check accent-sky">
+                                    <span class="trace-axis-name text-sky">y = k</span>
+                                </label>
+                                <span id="trace-y-val" class="trace-val">0.0</span>
+                            </div>
+                            <input type="range" id="trace-y-slider" min="-5" max="5" step="0.1" value="0"
+                                class="accent-sky" style="width:100%;">
+                            <div id="trace-y-info" class="trace-label text-sky hidden"></div>
+                        </div>
+                        <div class="trace-row">
+                            <div class="trace-header">
+                                <label class="trace-check-label">
+                                    <input type="checkbox" id="trace-z-check" class="trace-check accent-emerald">
+                                    <span class="trace-axis-name text-emerald">z = k</span>
+                                </label>
+                                <span id="trace-z-val" class="trace-val">0.0</span>
+                            </div>
+                            <input type="range" id="trace-z-slider" min="-5" max="5" step="0.1" value="0"
+                                class="accent-emerald" style="width:100%;">
+                            <div id="trace-z-info" class="trace-label text-emerald hidden"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visual Settings -->
+                <div>
+                    <h3 class="section-title">
+                        <i data-lucide="palette"></i> Visual
+                    </h3>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        <div class="toggle-row" id="toggle-surface">
+                            <span class="toggle-label">Mostrar Superficie</span>
+                            <div class="toggle-track" id="surface-bg" style="background:#6366f1;">
+                                <div class="toggle-dot" id="surface-dot" style="transform:translateX(16px);"></div>
+                            </div>
+                        </div>
+                        <div class="toggle-row" id="toggle-wireframe">
+                            <span class="toggle-label">Mostrar Malla</span>
+                            <div class="toggle-track" id="wireframe-bg">
+                                <div class="toggle-dot" id="wireframe-dot"></div>
+                            </div>
+                        </div>
+                        <div class="toggle-row" id="toggle-transparent">
+                            <span class="toggle-label">Superficie Transparente</span>
+                            <div class="toggle-track" id="transparent-bg">
+                                <div class="toggle-dot" id="transparent-dot"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                Superficies Cuádricas · Cálculo Vectorial
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>

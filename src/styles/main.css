@@ -1,0 +1,390 @@
+/* ============================================
+   Superficies Cuádricas — Main Stylesheet
+   ============================================ */
+
+/* ---- Google Fonts (loaded via HTML link) ---- */
+
+/* ---- Reset & Base ---- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Inter', sans-serif;
+}
+
+body {
+  overflow: hidden;
+  background: #0a0a0f;
+  color: white;
+  display: flex;
+  height: 100vh;
+}
+
+canvas {
+  display: block;
+}
+
+/* ---- Layout ---- */
+.app-layout {
+  display: flex;
+  width: 100%;
+  height: 100vh;
+}
+
+.canvas-container {
+  position: relative;
+  flex: 1;
+  order: 2;
+  height: 100%;
+}
+
+.sidebar {
+  width: 380px;
+  background: #0d0d15;
+  border-left: 1px solid rgb(30 41 59);
+  display: flex;
+  flex-direction: column;
+  order: 3;
+  z-index: 20;
+}
+
+/* ---- Glassmorphism ---- */
+.glass {
+  background: rgba(15, 15, 25, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ---- Scrollbar ---- */
+::-webkit-scrollbar {
+  width: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #6366f1;
+}
+
+/* ---- Range Inputs ---- */
+input[type='range'] {
+  height: 4px;
+  border-radius: 2px;
+  cursor: pointer;
+  -webkit-appearance: none;
+  background: #1e293b;
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #818cf8;
+  border: 2px solid #312e81;
+  cursor: pointer;
+}
+
+/* ---- Select ---- */
+select {
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%236366f1' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+/* ---- Header Overlay ---- */
+.header-overlay {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  pointer-events: none;
+  padding: 16px;
+  border-radius: 12px;
+  z-index: 10;
+}
+
+.header-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  background: linear-gradient(to right, #818cf8, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+}
+
+.header-subtitle {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+/* ---- Trace Info Overlay ---- */
+.trace-info {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  padding: 12px;
+  border-radius: 12px;
+  z-index: 10;
+  max-width: 24rem;
+}
+.trace-info.hidden {
+  display: none;
+}
+
+/* ---- Sidebar Sections ---- */
+.sidebar-header {
+  padding: 16px;
+  border-bottom: 1px solid rgb(30 41 59);
+}
+
+.sidebar-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sidebar-footer {
+  padding: 12px;
+  background: rgba(15 23 42 / 0.8);
+  border-top: 1px solid rgb(30 41 59);
+  color: #475569;
+  font-size: 10px;
+  text-align: center;
+}
+
+/* ---- Section Headers ---- */
+.section-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-title i {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---- Param Box ---- */
+.param-box {
+  background: rgba(15 23 42 / 0.5);
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(30 41 59 / 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.param-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.param-label {
+  font-size: 0.875rem;
+  font-family: monospace;
+}
+
+.param-value {
+  font-size: 0.75rem;
+  font-family: monospace;
+  color: #94a3b8;
+  width: 32px;
+  text-align: right;
+}
+
+.param-slider {
+  width: 128px;
+}
+
+/* ---- Select ---- */
+.select-quadric {
+  width: 100%;
+  background: rgb(15 23 42);
+  border: 1px solid rgb(51 65 85);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 0.875rem;
+  color: white;
+  cursor: pointer;
+  padding-right: 32px;
+}
+.select-quadric:focus {
+  outline: none;
+  border-color: #6366f1;
+}
+
+/* ---- Section Icon Labels ---- */
+.icon-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #818cf8;
+}
+.icon-label i {
+  width: 16px;
+  height: 16px;
+}
+.icon-label span {
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: 0.05em;
+}
+
+/* ---- Equation Box ---- */
+.equation-box {
+  background: rgba(99, 102, 241, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: #c7d2fe;
+  text-align: center;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.equation-box .katex {
+  font-size: 1.05em;
+}
+
+/* ---- Trace Labels ---- */
+.trace-label {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-family: 'Courier New', monospace;
+}
+.trace-label .katex {
+  font-size: 0.9em;
+}
+.trace-label.hidden {
+  display: none;
+}
+
+/* ---- Trace Rows ---- */
+.trace-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trace-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.trace-check-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.trace-check {
+  width: 16px;
+  height: 16px;
+}
+
+.trace-axis-name {
+  font-family: monospace;
+  font-size: 0.75rem;
+}
+
+.trace-val {
+  font-size: 0.75rem;
+  font-family: monospace;
+  color: #64748b;
+}
+
+/* ---- Toggle Switch ---- */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px;
+  background: rgba(15 23 42 / 0.5);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.toggle-row:hover {
+  background: rgba(30 41 59 / 0.5);
+}
+
+.toggle-label {
+  font-size: 0.75rem;
+  color: #cbd5e1;
+}
+
+.toggle-track {
+  width: 32px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #334155;
+  position: relative;
+  transition: background 0.2s;
+}
+
+.toggle-dot {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  background: white;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+/* ---- Colors ---- */
+.text-indigo { color: #818cf8; }
+.text-violet { color: #a78bfa; }
+.text-fuchsia { color: #d946ef; }
+.text-amber { color: #fbbf24; }
+.text-orange { color: #fb923c; }
+.text-yellow { color: #facc15; }
+.text-rose { color: #fb7185; }
+.text-sky { color: #38bdf8; }
+.text-emerald { color: #34d399; }
+
+.accent-indigo { accent-color: #6366f1; }
+.accent-violet { accent-color: #8b5cf6; }
+.accent-fuchsia { accent-color: #d946ef; }
+.accent-amber { accent-color: #f59e0b; }
+.accent-orange { accent-color: #f97316; }
+.accent-yellow { accent-color: #eab308; }
+.accent-rose { accent-color: #f43f5e; }
+.accent-sky { accent-color: #0ea5e9; }
+.accent-emerald { accent-color: #10b981; }
+
+/* ---- Responsive ---- */
+@media (max-width: 768px) {
+  .app-layout {
+    flex-direction: column;
+  }
+  .canvas-container {
+    order: 2;
+    height: 60vh;
+  }
+  .sidebar {
+    width: 100%;
+    order: 1;
+  }
+}

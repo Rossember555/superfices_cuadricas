@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Superficies Cuádricas — Análisis de Trazas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script type="importmap">
+        { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #0a0a0f;
+            color: white;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        .glass {
+            background: rgba(15, 15, 25, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6366f1;
+        }
+
+        input[type=range] {
+            height: 4px;
+            border-radius: 2px;
+            cursor: pointer;
+            -webkit-appearance: none;
+            background: #1e293b;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #818cf8;
+            border: 2px solid #312e81;
+            cursor: pointer;
+        }
+
+        select {
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%236366f1' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+        }
+
+        .trace-label {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .glow-text {
+            text-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+        }
+
+        .equation-box {
+            background: rgba(99, 102, 241, 0.08);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: #c7d2fe;
+            text-align: center;
+            min-height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .equation-box .katex {
+            font-size: 1.05em;
+        }
+
+        .trace-label .katex {
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+
+<body class="flex flex-col md:flex-row h-screen">
+    <div id="canvas-container" class="relative flex-1 order-2 md:order-1 h-[60vh] md:h-full">
+        <div class="absolute top-4 left-4 pointer-events-none glass p-4 rounded-xl z-10">
+            <h1
+                class="text-lg font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-violet-400 glow-text">
+                Superficies Cuádricas</h1>
+            <p class="text-xs text-slate-400 mt-1">Análisis de Trazas Interactivo</p>
+        </div>
+        <div id="trace-info-overlay" class="absolute bottom-4 left-4 glass p-3 rounded-xl z-10 hidden max-w-sm">
+            <div id="trace-info-content" class="text-xs space-y-1"></div>
+        </div>
+    </div>
+
+    <div class="w-full md:w-[380px] bg-[#0d0d15] border-l border-slate-800 flex flex-col order-1 md:order-2 z-20">
+        <div class="p-4 border-b border-slate-800">
+            <div class="flex items-center gap-2 mb-3 text-indigo-400">
+                <i data-lucide="box" class="w-4 h-4"></i>
+                <span class="font-semibold text-sm tracking-wide">Superficie Cuádrica</span>
+            </div>
+            <select id="quadric-select"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm focus:outline-none focus:border-indigo-500 text-white cursor-pointer pr-8">
+                <option value="ellipsoid">Elipsoide</option>
+                <option value="hyperboloid1">Hiperboloide de 1 hoja</option>
+                <option value="hyperboloid2">Hiperboloide de 2 hojas</option>
+                <option value="cone">Cono elíptico</option>
+                <option value="paraboloid_e">Paraboloide elíptico</option>
+                <option value="paraboloid_h">Paraboloide hiperbólico</option>
+                <option value="cylinder_e">Cilindro elíptico</option>
+                <option value="cylinder_h">Cilindro hiperbólico</option>
+                <option value="cylinder_p">Cilindro parabólico</option>
+            </select>
+            <div id="equation-display" class="equation-box mt-3"></div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 space-y-5">
+            <!-- Parameters -->
+            <div>
+                <h3 class="text-xs font-bold text-slate-500 uppercase mb-2 flex items-center gap-2">
+                    <i data-lucide="sliders-horizontal" class="w-3 h-3"></i> Parámetros
+                </h3>
+                <div class="space-y-2 bg-slate-900/50 p-3 rounded-lg border border-slate-800/50">
+                    <div class="flex items-center justify-between"><span
+                            class="text-sm text-indigo-300 font-mono">a</span><input type="range" id="param-a" min="0.5"
+                            max="5" step="0.1" value="2" class="w-32 accent-indigo-500"><span id="val-a"
+                            class="text-xs font-mono text-slate-400 w-8 text-right">2.0</span></div>
+                    <div class="flex items-center justify-between"><span
+                            class="text-sm text-violet-300 font-mono">b</span><input type="range" id="param-b" min="0.5"
+                            max="5" step="0.1" value="2" class="w-32 accent-violet-500"><span id="val-b"
+                            class="text-xs font-mono text-slate-400 w-8 text-right">2.0</span></div>
+                    <div id="param-c-row" class="flex items-center justify-between"><span
+                            class="text-sm text-fuchsia-300 font-mono">c</span><input type="range" id="param-c"
+                            min="0.5" max="5" step="0.1" value="3" class="w-32 accent-fuchsia-500"><span id="val-c"
+                            class="text-xs font-mono text-slate-400 w-8 text-right">3.0</span></div>
+                </div>
+            </div>
+
+            <!-- Centro -->
+            <div>
+                <h3 class="text-xs font-bold text-slate-500 uppercase mb-2 flex items-center gap-2">
+                    <i data-lucide="move-3d" class="w-3 h-3"></i> Centro (h, k, l)
+                </h3>
+                <div class="space-y-2 bg-slate-900/50 p-3 rounded-lg border border-slate-800/50">
+                    <div class="flex items-center justify-between"><span
+                            class="text-sm text-amber-300 font-mono">h</span><input type="range" id="center-h" min="-5"
+                            max="5" step="0.1" value="0" class="w-32 accent-amber-500"><span id="val-h"
+                            class="text-xs font-mono text-slate-400 w-8 text-right">0.0</span></div>
+                    <div class="flex items-center justify-between"><span
+                            class="text-sm text-orange-300 font-mono">k</span><input type="range" id="center-k" min="-5"
+                            max="5" step="0.1" value="0" class="w-32 accent-orange-500"><span id="val-k"
+                            class="text-xs font-mono text-slate-400 w-8 text-right">0.0</span></div>
+                    <div class="flex items-center justify-between"><span
+                            class="text-sm text-yellow-300 font-mono">l</span><input type="range" id="center-l" min="-5"
+                            max="5" step="0.1" value="0" class="w-32 accent-yellow-500"><span id="val-l"
+                            class="text-xs font-mono text-slate-400 w-8 text-right">0.0</span></div>
+                </div>
+            </div>
+
+            <!-- Traces -->
+            <div>
+                <h3 class="text-xs font-bold text-slate-500 uppercase mb-2 flex items-center gap-2">
+                    <i data-lucide="scissors" class="w-3 h-3"></i> Análisis de Trazas
+                </h3>
+                <div class="space-y-3 bg-slate-900/50 p-3 rounded-lg border border-slate-800/50">
+                    <div class="flex flex-col gap-1">
+                        <div class="flex items-center justify-between">
+                            <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox"
+                                    id="trace-x-check" class="accent-rose-500 w-4 h-4"><span
+                                    class="text-rose-400 font-mono text-xs">x = k</span></label>
+                            <span id="trace-x-val" class="text-xs font-mono text-slate-500">0.0</span>
+                        </div>
+                        <input type="range" id="trace-x-slider" min="-5" max="5" step="0.1" value="0"
+                            class="w-full accent-rose-500">
+                        <div id="trace-x-info" class="trace-label text-rose-300/70 hidden"></div>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <div class="flex items-center justify-between">
+                            <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox"
+                                    id="trace-y-check" class="accent-sky-500 w-4 h-4"><span
+                                    class="text-sky-400 font-mono text-xs">y = k</span></label>
+                            <span id="trace-y-val" class="text-xs font-mono text-slate-500">0.0</span>
+                        </div>
+                        <input type="range" id="trace-y-slider" min="-5" max="5" step="0.1" value="0"
+                            class="w-full accent-sky-500">
+                        <div id="trace-y-info" class="trace-label text-sky-300/70 hidden"></div>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <div class="flex items-center justify-between">
+                            <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox"
+                                    id="trace-z-check" class="accent-emerald-500 w-4 h-4"><span
+                                    class="text-emerald-400 font-mono text-xs">z = k</span></label>
+                            <span id="trace-z-val" class="text-xs font-mono text-slate-500">0.0</span>
+                        </div>
+                        <input type="range" id="trace-z-slider" min="-5" max="5" step="0.1" value="0"
+                            class="w-full accent-emerald-500">
+                        <div id="trace-z-info" class="trace-label text-emerald-300/70 hidden"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visual Settings -->
+            <div>
+                <h3 class="text-xs font-bold text-slate-500 uppercase mb-2 flex items-center gap-2">
+                    <i data-lucide="palette" class="w-3 h-3"></i> Visual
+                </h3>
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between p-2 bg-slate-900/50 rounded-lg cursor-pointer hover:bg-slate-800/50 transition"
+                        id="toggle-wireframe">
+                        <span class="text-xs text-slate-300">Mostrar Malla</span>
+                        <div class="w-8 h-4 rounded-full bg-slate-700 relative transition-colors" id="wireframe-bg">
+                            <div class="absolute top-0.5 left-0.5 bg-white w-3 h-3 rounded-full transition-transform"
+                                id="wireframe-dot"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between p-2 bg-slate-900/50 rounded-lg cursor-pointer hover:bg-slate-800/50 transition"
+                        id="toggle-transparent">
+                        <span class="text-xs text-slate-300">Superficie Transparente</span>
+                        <div class="w-8 h-4 rounded-full bg-slate-700 relative transition-colors" id="transparent-bg">
+                            <div class="absolute top-0.5 left-0.5 bg-white w-3 h-3 rounded-full transition-transform"
+                                id="transparent-dot"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-3 bg-slate-900/80 border-t border-slate-800 text-slate-600 text-[10px] text-center">
+            Superficies Cuádricas · Cálculo Vectorial
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        const config = {
+            type: 'ellipsoid', a: 2, b: 2, c: 3, h: 0, k0: 0, l: 0,
+            wireframe: false, transparent: false,
+            traces: { x: { on: false, k: 0 }, y: { on: false, k: 0 }, z: { on: false, k: 0 } }
+        };
+
+        // Scene setup
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#0a0a0f');
+        const camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(8, 6, 8);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        container.appendChild(renderer.domElement);
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; controls.dampingFactor = 0.05;
+
+        // Lights — better 3-point lighting
+        scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+        const dl1 = new THREE.DirectionalLight(0xffffff, 0.7); dl1.position.set(8, 12, 8); scene.add(dl1);
+        const dl2 = new THREE.DirectionalLight(0x8888ff, 0.4); dl2.position.set(-8, 8, -5); scene.add(dl2);
+        const dl3 = new THREE.DirectionalLight(0xffffff, 0.3); dl3.position.set(0, -5, 8); scene.add(dl3);
+
+        // Grid & Axes
+        const grid = new THREE.GridHelper(20, 20, 0x1e1b4b, 0x0d0d18); grid.material.opacity = 0.4; grid.material.transparent = true; scene.add(grid);
+        const axes = new THREE.AxesHelper(6); scene.add(axes);
+
+        // Groups
+        const surfaceGroup = new THREE.Group(); scene.add(surfaceGroup);
+        const traceGroup = new THREE.Group(); scene.add(traceGroup);
+
+        // === QUADRIC PARAMETRIC GENERATORS ===
+        function generateQuadricMesh() {
+            clearGroup(surfaceGroup);
+            const { a, b, c, type, h: ch, k0: ck, l: cl } = config;
+            const res = 100;
+            let meshes = [];
+
+            if (type === 'ellipsoid') {
+                meshes.push(makeParametricMesh((u, v) => {
+                    const theta = u * Math.PI * 2, phi = v * Math.PI;
+                    return [ch + a * Math.sin(phi) * Math.cos(theta), ck + c * Math.cos(phi), cl + b * Math.sin(phi) * Math.sin(theta)];
+                }, res, res));
+            } else if (type === 'hyperboloid1') {
+                meshes.push(makeParametricMesh((u, v) => {
+                    const theta = u * Math.PI * 2, t = (v - 0.5) * 6;
+                    return [ch + a * Math.cosh(t) * Math.cos(theta), ck + c * Math.sinh(t), cl + b * Math.cosh(t) * Math.sin(theta)];
+                }, res, res));
+            } else if (type === 'hyperboloid2') {
+                for (let sign of [1, -1]) {
+                    meshes.push(makeParametricMesh((u, v) => {
+                        const theta = u * Math.PI * 2, t = v * 3;
+                        return [ch + a * Math.sinh(t) * Math.cos(theta), ck + sign * c * Math.cosh(t), cl + b * Math.sinh(t) * Math.sin(theta)];
+                    }, res, res / 2));
+                }
+            } else if (type === 'cone') {
+                meshes.push(makeParametricMesh((u, v) => {
+                    const theta = u * Math.PI * 2, t = v * 4;
+                    return [ch + a * t * Math.cos(theta), ck + c * t, cl + b * t * Math.sin(theta)];
+                }, res, res / 2));
+                meshes.push(makeParametricMesh((u, v) => {
+                    const theta = u * Math.PI * 2, t = v * 4;
+                    return [ch + a * t * Math.cos(theta), ck - c * t, cl + b * t * Math.sin(theta)];
+                }, res, res / 2));
+            } else if (type === 'paraboloid_e') {
+                meshes.push(makeParametricMesh((u, v) => {
+                    const theta = u * Math.PI * 2, r = v * 4;
+                    const x = a * r * Math.cos(theta), y = b * r * Math.sin(theta);
+                    return [ch + x, ck + (x * x) / (a * a) + (y * y) / (b * b), cl + y];
+                }, res, res / 2));
+            } else if (type === 'paraboloid_h') {
+                meshes.push(makeParametricMesh((u, v) => {
+                    const x = (u - 0.5) * 8, y = (v - 0.5) * 8;
+                    return [ch + x, ck + (x * x) / (a * a) - (y * y) / (b * b), cl + y];
+                }, res, res));
+            } else if (type === 'cylinder_e') {
+                meshes.push(makeParametricMesh((u, v) => {
+                    const theta = u * Math.PI * 2, hh = (v - 0.5) * 10;
+                    return [ch + a * Math.cos(theta), ck + hh, cl + b * Math.sin(theta)];
+                }, res, res / 2));
+            } else if (type === 'cylinder_h') {
+                for (let sign of [1, -1]) {
+                    meshes.push(makeParametricMesh((u, v) => {
+                        const t = (u - 0.5) * 6, hh = (v - 0.5) * 10;
+                        return [ch + sign * a * Math.cosh(t), ck + hh, cl + b * Math.sinh(t)];
+                    }, res / 2, res / 2));
+                }
+            } else if (type === 'cylinder_p') {
+                meshes.push(makeParametricMesh((u, v) => {
+                    const y = (u - 0.5) * 8, hh = (v - 0.5) * 10;
+                    return [ch + y * y / (4 * a), ck + hh, cl + y];
+                }, res, res / 2));
+            }
+
+            for (const geo of meshes) {
+                geo.computeVertexNormals();
+                // Color by height
+                const pos = geo.attributes.position;
+                const colors = new Float32Array(pos.count * 3);
+                let minY = Infinity, maxY = -Infinity;
+                for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); if (y < minY) minY = y; if (y > maxY) maxY = y; }
+                const rangeY = maxY - minY || 1;
+                const col = new THREE.Color();
+                for (let i = 0; i < pos.count; i++) {
+                    const n = (pos.getY(i) - minY) / rangeY;
+                    col.setHSL(0.7 - n * 0.4, 0.8, 0.45 + n * 0.15);
+                    colors[i * 3] = col.r; colors[i * 3 + 1] = col.g; colors[i * 3 + 2] = col.b;
+                }
+                geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+                const mat = new THREE.MeshPhysicalMaterial({
+                    vertexColors: true, side: THREE.DoubleSide,
+                    wireframe: config.wireframe, roughness: 0.3, metalness: 0.05,
+                    clearcoat: 0.15, clearcoatRoughness: 0.4,
+                    transparent: config.transparent, opacity: config.transparent ? 0.4 : 1.0, depthWrite: !config.transparent
+                });
+                surfaceGroup.add(new THREE.Mesh(geo, mat));
+            }
+            updateTraces();
+        }
+
+        function makeParametricMesh(fn, uSegs, vSegs) {
+            const positions = [], indices = [];
+            for (let i = 0; i <= uSegs; i++) {
+                for (let j = 0; j <= vSegs; j++) {
+                    const p = fn(i / uSegs, j / vSegs);
+                    if (!p.every(isFinite)) { positions.push(0, 0, 0); } else { positions.push(p[0], p[1], p[2]); }
+                }
+            }
+            for (let i = 0; i < uSegs; i++) {
+                for (let j = 0; j < vSegs; j++) {
+                    const a = i * (vSegs + 1) + j, b = a + 1, c = (i + 1) * (vSegs + 1) + j + 1, d = (i + 1) * (vSegs + 1) + j;
+                    indices.push(a, b, d); indices.push(b, c, d);
+                }
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geo.setIndex(indices);
+            return geo;
+        }
+
+        // === TRACE SYSTEM ===
+        function clearGroup(g) { while (g.children.length) { const c = g.children[0]; if (c.children) { while (c.children.length) { const cc = c.children[0]; if (cc.geometry) cc.geometry.dispose(); if (cc.material) { if (Array.isArray(cc.material)) cc.material.forEach(m => m.dispose()); else cc.material.dispose(); } c.remove(cc); } } if (c.geometry) c.geometry.dispose(); if (c.material) { if (Array.isArray(c.material)) c.material.forEach(m => m.dispose()); else c.material.dispose(); } g.remove(c); } }
+
+        // Compute trace range based on actual parametric surface extent
+        function getTraceRange() {
+            const { a, b, c, type, h: ch, k0: ck, l: cl } = config;
+            const offset = Math.max(Math.abs(ch), Math.abs(ck), Math.abs(cl));
+            let base;
+            switch (type) {
+                case 'ellipsoid': base = Math.max(a, b, c) * 1.3; break;
+                case 'hyperboloid1': base = Math.max(a * Math.cosh(3), b * Math.cosh(3), c * Math.sinh(3)) * 1.1; break;
+                case 'hyperboloid2': base = Math.max(a * Math.sinh(3), b * Math.sinh(3), c * Math.cosh(3)) * 1.1; break;
+                case 'cone': base = Math.max(a * 4, b * 4, c * 4) * 1.1; break;
+                case 'paraboloid_e': base = Math.max(a * 4, b * 4, 16) * 1.1; break;
+                case 'paraboloid_h': base = Math.max(4, a, b) * 5; break;
+                case 'cylinder_e': base = Math.max(a, b, 5) * 1.5; break;
+                case 'cylinder_h': base = Math.max(a * Math.cosh(3), b * Math.sinh(3), 5) * 1.1; break;
+                case 'cylinder_p': base = Math.max(a * 4, 4, 5) * 1.5; break;
+                default: base = Math.max(a, b, c) * 5;
+            }
+            return base + offset;
+        }
+
+        function implicitVal(x, y, z) {
+            const { a, b, c, type, h: ch, k0: ck, l: cl } = config;
+            const aa = a * a, bb = b * b, cc = c * c;
+            const X = x - ch, Y = y - ck, Z = z - cl;
+            switch (type) {
+                case 'ellipsoid': return X * X / aa + Z * Z / bb + Y * Y / cc - 1;
+                case 'hyperboloid1': return X * X / aa + Z * Z / bb - Y * Y / cc - 1;
+                case 'hyperboloid2': return -X * X / aa - Z * Z / bb + Y * Y / cc - 1;
+                case 'cone': return X * X / aa + Z * Z / bb - Y * Y / cc;
+                case 'paraboloid_e': return X * X / aa + Z * Z / bb - Y;
+                case 'paraboloid_h': return X * X / aa - Z * Z / bb - Y;
+                case 'cylinder_e': return X * X / aa + Z * Z / bb - 1;
+                case 'cylinder_h': return X * X / aa - Z * Z / bb - 1;
+                case 'cylinder_p': return X * X - 4 * a * Z;
+            }
+        }
+
+        function createTracePlane(color, sizeX, sizeY, position, rotation) {
+            const g = new THREE.Group();
+            const pg = new THREE.PlaneGeometry(sizeX, sizeY);
+            g.add(new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false })));
+            const edgeMat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.35 });
+            g.add(new THREE.LineSegments(new THREE.EdgesGeometry(pg), edgeMat));
+            // Grid lines inside the plane
+            const gridN = 10, halfX = sizeX / 2, halfY = sizeY / 2;
+            const gPts = [];
+            for (let i = 0; i <= gridN; i++) {
+                const px = -halfX + i * sizeX / gridN;
+                const py = -halfY + i * sizeY / gridN;
+                gPts.push(new THREE.Vector3(-halfX, py, 0), new THREE.Vector3(halfX, py, 0));
+                gPts.push(new THREE.Vector3(px, -halfY, 0), new THREE.Vector3(px, halfY, 0));
+            }
+            g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gPts), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.04 })));
+            if (rotation) g.rotation.set(rotation.x || 0, rotation.y || 0, rotation.z || 0);
+            g.position.copy(position);
+            return g;
+        }
+
+        function smoothPoints(points, minDist) {
+            if (points.length < 2) return points;
+            // Remove near-duplicate points
+            const deduped = [points[0]];
+            for (let i = 1; i < points.length; i++) {
+                if (points[i].distanceTo(deduped[deduped.length - 1]) > minDist) {
+                    deduped.push(points[i]);
+                }
+            }
+            if (deduped.length < 2) return deduped;
+            // Laplacian smoothing (2 passes, keep endpoints fixed)
+            for (let pass = 0; pass < 2; pass++) {
+                const smoothed = [deduped[0].clone()];
+                for (let i = 1; i < deduped.length - 1; i++) {
+                    smoothed.push(new THREE.Vector3(
+                        deduped[i - 1].x * 0.25 + deduped[i].x * 0.5 + deduped[i + 1].x * 0.25,
+                        deduped[i - 1].y * 0.25 + deduped[i].y * 0.5 + deduped[i + 1].y * 0.25,
+                        deduped[i - 1].z * 0.25 + deduped[i].z * 0.5 + deduped[i + 1].z * 0.25
+                    ));
+                }
+                smoothed.push(deduped[deduped.length - 1].clone());
+                for (let i = 0; i < deduped.length; i++) deduped[i] = smoothed[i];
+            }
+            return deduped;
+        }
+
+        function createTube(points, color) {
+            if (points.length < 2) return null;
+            const pts = smoothPoints(points, 0.01);
+            if (pts.length < 2) return null;
+            const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
+            const tubularSegments = Math.max(pts.length * 3, 64);
+            const geo = new THREE.TubeGeometry(curve, Math.min(tubularSegments, 600), 0.06, 8, false);
+            const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.7, roughness: 0.2, metalness: 0.3 });
+            return new THREE.Mesh(geo, mat);
+        }
+
+        function traceXPoints(k) {
+            // x=k plane: sweep over z, solve for y via marching
+            const R = getTraceRange();
+            const N = 400;
+            const { type, a, b, c, h: ch, k0: ck, l: cl } = config;
+            const dk = k - ch; // local coordinate
+            // For explicit cases, compute directly
+            if (type === 'paraboloid_e') {
+                const zMax = b * 4;
+                const pts = [];
+                for (let i = 0; i <= N; i++) { const zl = -zMax + 2 * zMax * i / N; const val = ck + dk * dk / (a * a) + zl * zl / (b * b); pts.push(new THREE.Vector3(k, val, cl + zl)); }
+                return [pts];
+            }
+            if (type === 'paraboloid_h') {
+                const zMax = b * 4;
+                const pts = [];
+                for (let i = 0; i <= N; i++) { const zl = -zMax + 2 * zMax * i / N; pts.push(new THREE.Vector3(k, ck + dk * dk / (a * a) - zl * zl / (b * b), cl + zl)); }
+                return [pts];
+            }
+            // For implicit surfaces: march through y-z grid
+            return marchImplicitCurve((y, z) => implicitVal(k, y, z), R, R, 250).map(chain =>
+                chain.map(p => new THREE.Vector3(k, p.x, p.y))
+            );
+        }
+
+        function traceYPoints(k) {
+            const R = getTraceRange();
+            const N = 400;
+            const { type, a, b, c, h: ch, k0: ck, l: cl } = config;
+            const dk = k - cl; // local z coordinate
+            if (type === 'paraboloid_e') {
+                const xMax = a * 4;
+                const pts = [];
+                for (let i = 0; i <= N; i++) { const xl = -xMax + 2 * xMax * i / N; const val = ck + xl * xl / (a * a) + dk * dk / (b * b); pts.push(new THREE.Vector3(ch + xl, val, k)); }
+                return [pts];
+            }
+            if (type === 'paraboloid_h') {
+                const xMax = a * 4;
+                const pts = [];
+                for (let i = 0; i <= N; i++) { const xl = -xMax + 2 * xMax * i / N; pts.push(new THREE.Vector3(ch + xl, ck + xl * xl / (a * a) - dk * dk / (b * b), k)); }
+                return [pts];
+            }
+            return marchImplicitCurve((y, x) => implicitVal(x, y, k), R, R, 250).map(chain =>
+                chain.map(p => new THREE.Vector3(p.y, p.x, k))
+            );
+        }
+
+        function traceZPoints(k) {
+            const R = getTraceRange();
+            const N = 400;
+            const { type, a, b, c, h: ch, k0: ck, l: cl } = config;
+            const dk = k - ck; // local y coordinate
+            // z=k: solve in x-z(threejs) plane
+            if (type === 'paraboloid_e') {
+                // (y-ck)=dk => (x-ch)²/a² + (z-cl)²/b² = dk => ellipse at height k
+                if (dk < 0) return [];
+                const pts = [];
+                for (let i = 0; i <= N; i++) {
+                    const theta = 2 * Math.PI * i / N;
+                    const rx = a * Math.sqrt(Math.max(0, dk)), rz = b * Math.sqrt(Math.max(0, dk));
+                    pts.push(new THREE.Vector3(ch + rx * Math.cos(theta), k, cl + rz * Math.sin(theta)));
+                }
+                return [pts];
+            }
+            if (type === 'paraboloid_h') {
+                return marchImplicitCurve((x, z) => implicitVal(x, k, z), R, R, 250).map(chain =>
+                    chain.map(p => new THREE.Vector3(p.x, k, p.y))
+                );
+            }
+            return marchImplicitCurve((x, z) => implicitVal(x, k, z), R, R, 250).map(chain =>
+                chain.map(p => new THREE.Vector3(p.x, k, p.y))
+            );
+        }
+
+        function marchImplicitCurve(fn, rangeA, rangeB, gridRes) {
+            gridRes = Math.max(gridRes, 200);
+            const step1 = 2 * rangeA / gridRes, step2 = 2 * rangeB / gridRes;
+            const vals = [];
+            for (let i = 0; i <= gridRes; i++) { vals[i] = []; for (let j = 0; j <= gridRes; j++) { const a = -rangeA + i * step1, b = -rangeB + j * step2; let v = fn(a, b); if (!isFinite(v)) v = 999; vals[i][j] = v; } }
+            const segPts = [];
+            for (let i = 0; i < gridRes; i++) {
+                for (let j = 0; j < gridRes; j++) {
+                    const a0 = -rangeA + i * step1, b0 = -rangeB + j * step2;
+                    const v00 = vals[i][j], v10 = vals[i + 1][j], v11 = vals[i + 1][j + 1], v01 = vals[i][j + 1];
+                    let idx = 0;
+                    if (v00 > 0) idx |= 1; if (v10 > 0) idx |= 2; if (v11 > 0) idx |= 4; if (v01 > 0) idx |= 8;
+                    if (idx === 0 || idx === 15) continue;
+                    const lerp = (v1, v2) => Math.abs(v1 - v2) < 1e-10 ? 0.5 : -v1 / (v2 - v1);
+                    const pB = { x: a0 + lerp(v00, v10) * step1, y: b0 };
+                    const pR = { x: a0 + step1, y: b0 + lerp(v10, v11) * step2 };
+                    const pT = { x: a0 + lerp(v01, v11) * step1, y: b0 + step2 };
+                    const pL = { x: a0, y: b0 + lerp(v00, v01) * step2 };
+                    const et = { 1: [[pB, pL]], 2: [[pB, pR]], 3: [[pL, pR]], 4: [[pR, pT]], 5: [[pB, pR], [pL, pT]], 6: [[pB, pT]], 7: [[pL, pT]], 8: [[pL, pT]], 9: [[pB, pT]], 10: [[pB, pL], [pR, pT]], 11: [[pR, pT]], 12: [[pL, pR]], 13: [[pB, pR]], 14: [[pB, pL]] };
+                    if (et[idx]) for (const s of et[idx]) segPts.push(s[0], s[1]);
+                }
+            }
+            // Adaptive epsilon based on cell diagonal
+            const eps = Math.hypot(step1, step2) * 1.5;
+            return chainPts(segPts, eps);
+        }
+
+        function chainPts(segPts, eps) {
+            if (segPts.length < 2) return [];
+            eps = eps || 0.1;
+            const segs = []; for (let i = 0; i < segPts.length; i += 2) segs.push({ a: segPts[i], b: segPts[i + 1], used: false });
+            const chains = [];
+            const dist = (p1, p2) => Math.hypot(p1.x - p2.x, p1.y - p2.y);
+            // Phase 1: Build initial chains
+            for (let s = 0; s < segs.length; s++) {
+                if (segs[s].used) continue;
+                segs[s].used = true;
+                const chain = [segs[s].a, segs[s].b];
+                let changed = true;
+                while (changed) {
+                    changed = false;
+                    for (let k = 0; k < segs.length; k++) {
+                        if (segs[k].used) continue;
+                        const l = chain[chain.length - 1], f = chain[0];
+                        if (dist(l, segs[k].a) < eps) { chain.push(segs[k].b); segs[k].used = true; changed = true; }
+                        else if (dist(l, segs[k].b) < eps) { chain.push(segs[k].a); segs[k].used = true; changed = true; }
+                        else if (dist(f, segs[k].b) < eps) { chain.unshift(segs[k].a); segs[k].used = true; changed = true; }
+                        else if (dist(f, segs[k].a) < eps) { chain.unshift(segs[k].b); segs[k].used = true; changed = true; }
+                    }
+                }
+                if (chain.length >= 2) chains.push(chain);
+            }
+            // Phase 2: Merge nearby chains (close endpoints)
+            const mergeEps = eps * 3;
+            let merged = true;
+            while (merged) {
+                merged = false;
+                for (let i = 0; i < chains.length; i++) {
+                    for (let j = i + 1; j < chains.length; j++) {
+                        const ci = chains[i], cj = chains[j];
+                        const iF = ci[0], iL = ci[ci.length - 1], jF = cj[0], jL = cj[cj.length - 1];
+                        if (dist(iL, jF) < mergeEps) { chains[i] = ci.concat(cj); chains.splice(j, 1); merged = true; break; }
+                        if (dist(iL, jL) < mergeEps) { chains[i] = ci.concat(cj.reverse()); chains.splice(j, 1); merged = true; break; }
+                        if (dist(iF, jL) < mergeEps) { chains[i] = cj.concat(ci); chains.splice(j, 1); merged = true; break; }
+                        if (dist(iF, jF) < mergeEps) { chains[i] = cj.reverse().concat(ci); chains.splice(j, 1); merged = true; break; }
+                    }
+                    if (merged) break;
+                }
+            }
+            return chains;
+        }
+
+        function getTraceType(axis, k) {
+            const { type, a, b, c } = config;
+            const aa = a * a, bb = b * b, cc = c * c, kk = k * k;
+            const f = v => Number.isInteger(v) ? v.toString() : v.toFixed(2);
+            if (type === 'ellipsoid') {
+                if (axis === 'z') { const r = 1 - kk / cc; return r > 0 ? `\\text{Elipse: } \\dfrac{x^2}{${f(aa)}} + \\dfrac{y^2}{${f(bb)}} = ${f(r)}` : '\\text{Vacío}'; }
+                if (axis === 'x') { const r = 1 - kk / aa; return r > 0 ? `\\text{Elipse: } \\dfrac{y^2}{${f(bb)}} + \\dfrac{z^2}{${f(cc)}} = ${f(r)}` : '\\text{Vacío}'; }
+                return (() => { const r = 1 - kk / bb; return r > 0 ? `\\text{Elipse: } \\dfrac{x^2}{${f(aa)}} + \\dfrac{z^2}{${f(cc)}} = ${f(r)}` : '\\text{Vacío}'; })();
+            }
+            if (type === 'hyperboloid1') {
+                if (axis === 'z') return `\\text{Elipse: } \\dfrac{x^2}{${f(aa)}} + \\dfrac{y^2}{${f(bb)}} = ${f(1 + kk / cc)}`;
+                if (axis === 'x') { const r = 1 - kk / aa; return r > 0 ? '\\text{Hipérbola}' : '\\text{Elipse}'; }
+                return '\\text{Hipérbola / Elipse}';
+            }
+            if (type === 'hyperboloid2') {
+                if (axis === 'z') { const r = kk / cc - 1; return r > 0 ? `\\text{Elipse: } \\dfrac{x^2}{${f(aa)}} + \\dfrac{y^2}{${f(bb)}} = ${f(r)}` : '\\text{Vacío}'; }
+                return '\\text{Hipérbola}';
+            }
+            if (type === 'cone') {
+                if (axis === 'z') return k === 0 ? '\\text{Punto (origen)}' : `\\text{Elipse: } \\dfrac{x^2}{${f(aa)}} + \\dfrac{y^2}{${f(bb)}} = \\dfrac{${f(kk)}}{${f(cc)}}`;
+                return k === 0 ? '\\text{Rectas: } y = \\pm\\dfrac{c}{a}x' : '\\text{Hipérbola}';
+            }
+            if (type === 'paraboloid_e') {
+                if (axis === 'z') return k >= 0 ? `\\text{Elipse: } \\dfrac{x^2}{${f(aa)}} + \\dfrac{y^2}{${f(bb)}} = ${f(k)}` : '\\text{Vacío}';
+                if (axis === 'x') return `\\text{Parábola: } z = \\dfrac{${f(kk)}}{${f(aa)}} + \\dfrac{y^2}{${f(bb)}}`;
+                return `\\text{Parábola: } z = \\dfrac{x^2}{${f(aa)}} + \\dfrac{${f(kk)}}{${f(bb)}}`;
+            }
+            if (type === 'paraboloid_h') {
+                if (axis === 'z') return k === 0 ? '\\text{Rectas: } y = \\pm\\dfrac{b}{a}x' : '\\text{Hipérbola}';
+                if (axis === 'x') return `\\text{Parábola: } z = \\dfrac{${f(kk)}}{${f(aa)}} - \\dfrac{y^2}{${f(bb)}}`;
+                return `\\text{Parábola: } z = \\dfrac{x^2}{${f(aa)}} - \\dfrac{${f(kk)}}{${f(bb)}}`;
+            }
+            if (type === 'cylinder_e') {
+                if (axis === 'z') return `\\text{Elipse: } \\dfrac{x^2}{${f(aa)}} + \\dfrac{y^2}{${f(bb)}} = 1`;
+                return '\\text{Rectas paralelas}';
+            }
+            if (type === 'cylinder_h') {
+                if (axis === 'z') return `\\text{Hipérbola: } \\dfrac{x^2}{${f(aa)}} - \\dfrac{y^2}{${f(bb)}} = 1`;
+                return '\\text{Rectas paralelas}';
+            }
+            if (type === 'cylinder_p') {
+                if (axis === 'z') return `\\text{Parábola: } x^2 = ${f(4 * a)}y`;
+                return '\\text{Rectas paralelas}';
+            }
+            return '';
+        }
+
+        function updateTraces() {
+            clearGroup(traceGroup);
+            const S = getTraceRange() * 2;
+            const colors = { x: 0xff4466, y: 0x44aaff, z: 0x44ffaa };
+
+            ['x', 'y', 'z'].forEach(axis => {
+                if (!config.traces[axis].on) return;
+                const k = config.traces[axis].k;
+                let pos, rot;
+                if (axis === 'x') { pos = new THREE.Vector3(k, 0, 0); rot = { y: Math.PI / 2 }; }
+                else if (axis === 'y') { pos = new THREE.Vector3(0, 0, k); rot = null; }
+                else { pos = new THREE.Vector3(0, k, 0); rot = { x: -Math.PI / 2 }; }
+                traceGroup.add(createTracePlane(colors[axis], S, S, pos, rot));
+
+                let chains = axis === 'x' ? traceXPoints(k) : axis === 'y' ? traceYPoints(k) : traceZPoints(k);
+                for (const pts of chains) {
+                    if (pts.length < 2) continue;
+                    const tube = createTube(pts, colors[axis]);
+                    if (tube) traceGroup.add(tube);
+                    // Glow (using smoothed points for consistency)
+                    const smoothed = smoothPoints(pts, 0.01);
+                    if (smoothed.length >= 2) {
+                        const gc = new THREE.CatmullRomCurve3(smoothed, false, 'centripetal', 0.5);
+                        const glowSegs = Math.max(smoothed.length * 3, 64);
+                        const gg = new THREE.TubeGeometry(gc, Math.min(glowSegs, 600), 0.03, 6, false);
+                        const gm = new THREE.MeshBasicMaterial({ color: colors[axis], transparent: true, opacity: 0.6 });
+                        traceGroup.add(new THREE.Mesh(gg, gm));
+                    }
+                }
+
+                // Update info label with LaTeX
+                const info = document.getElementById(`trace-${axis}-info`);
+                const latex = getTraceType(axis, k);
+                try { katex.render(latex, info, { throwOnError: false, displayMode: false }); } catch (e) { info.textContent = latex; }
+                info.classList.remove('hidden');
+            });
+        }
+
+        // === EQUATIONS DISPLAY (LaTeX) ===
+        function getEquation() {
+            const { type, h: ch, k0: ck, l: cl } = config;
+            const xVar = ch === 0 ? 'x' : (ch > 0 ? `(x-${ch.toFixed(1)})` : `(x+${Math.abs(ch).toFixed(1)})`);
+            const yVar = cl === 0 ? 'y' : (cl > 0 ? `(y-${cl.toFixed(1)})` : `(y+${Math.abs(cl).toFixed(1)})`);
+            const zVar = ck === 0 ? 'z' : (ck > 0 ? `(z-${ck.toFixed(1)})` : `(z+${Math.abs(ck).toFixed(1)})`);
+            switch (type) {
+                case 'ellipsoid': return `\\dfrac{${xVar}^2}{a^2} + \\dfrac{${yVar}^2}{b^2} + \\dfrac{${zVar}^2}{c^2} = 1`;
+                case 'hyperboloid1': return `\\dfrac{${xVar}^2}{a^2} + \\dfrac{${yVar}^2}{b^2} - \\dfrac{${zVar}^2}{c^2} = 1`;
+                case 'hyperboloid2': return `-\\dfrac{${xVar}^2}{a^2} - \\dfrac{${yVar}^2}{b^2} + \\dfrac{${zVar}^2}{c^2} = 1`;
+                case 'cone': return `\\dfrac{${xVar}^2}{a^2} + \\dfrac{${yVar}^2}{b^2} - \\dfrac{${zVar}^2}{c^2} = 0`;
+                case 'paraboloid_e': return `${zVar} = \\dfrac{${xVar}^2}{a^2} + \\dfrac{${yVar}^2}{b^2}`;
+                case 'paraboloid_h': return `${zVar} = \\dfrac{${xVar}^2}{a^2} - \\dfrac{${yVar}^2}{b^2}`;
+                case 'cylinder_e': return `\\dfrac{${xVar}^2}{a^2} + \\dfrac{${yVar}^2}{b^2} = 1`;
+                case 'cylinder_h': return `\\dfrac{${xVar}^2}{a^2} - \\dfrac{${yVar}^2}{b^2} = 1`;
+                case 'cylinder_p': return `${xVar}^2 = 4a${yVar}`;
+            }
+        }
+
+        function renderEquation(latex, element) {
+            try { katex.render(latex, element, { throwOnError: false, displayMode: true }); }
+            catch (e) { element.textContent = latex; }
+        }
+
+        // === UI WIRING ===
+        const sel = document.getElementById('quadric-select');
+        const eqDisp = document.getElementById('equation-display');
+        sel.addEventListener('change', () => { config.type = sel.value; renderEquation(getEquation(), eqDisp); generateQuadricMesh(); });
+
+        ['a', 'b', 'c'].forEach(p => {
+            const sl = document.getElementById(`param-${p}`);
+            const vl = document.getElementById(`val-${p}`);
+            sl.addEventListener('input', () => { config[p] = parseFloat(sl.value); vl.textContent = config[p].toFixed(1); renderEquation(getEquation(), eqDisp); generateQuadricMesh(); });
+        });
+
+        // Center parameter wiring
+        [['center-h', 'h', 'val-h'], ['center-k', 'k0', 'val-k'], ['center-l', 'l', 'val-l']].forEach(([sliderId, key, valId]) => {
+            const sl = document.getElementById(sliderId);
+            const vl = document.getElementById(valId);
+            sl.addEventListener('input', () => { config[key] = parseFloat(sl.value); vl.textContent = config[key].toFixed(1); renderEquation(getEquation(), eqDisp); generateQuadricMesh(); });
+        });
+
+        ['x', 'y', 'z'].forEach(axis => {
+            const ch = document.getElementById(`trace-${axis}-check`);
+            const sl = document.getElementById(`trace-${axis}-slider`);
+            const vl = document.getElementById(`trace-${axis}-val`);
+            const info = document.getElementById(`trace-${axis}-info`);
+            ch.addEventListener('change', () => { config.traces[axis].on = ch.checked; if (!ch.checked) info.classList.add('hidden'); updateTraces(); });
+            sl.addEventListener('input', () => { config.traces[axis].k = parseFloat(sl.value); vl.textContent = config.traces[axis].k.toFixed(1); if (config.traces[axis].on) updateTraces(); });
+        });
+
+        function setupToggle(id, key) {
+            const el = document.getElementById(id);
+            const dot = document.getElementById(key + '-dot');
+            const bg = document.getElementById(key + '-bg');
+            el.addEventListener('click', () => {
+                config[key === 'wireframe' ? 'wireframe' : 'transparent'] = !config[key === 'wireframe' ? 'wireframe' : 'transparent'];
+                const on = config[key === 'wireframe' ? 'wireframe' : 'transparent'];
+                dot.style.transform = on ? 'translateX(16px)' : '';
+                bg.style.background = on ? '#6366f1' : '';
+                generateQuadricMesh();
+            });
+        }
+        setupToggle('toggle-wireframe', 'wireframe');
+        setupToggle('toggle-transparent', 'transparent');
+
+        window.addEventListener('resize', () => { camera.aspect = container.clientWidth / container.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(container.clientWidth, container.clientHeight); });
+
+        function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); }
+
+        lucide.createIcons();
+        // Wait for KaTeX to load, then render initial equation
+        function initApp() {
+            if (typeof katex !== 'undefined') {
+                renderEquation(getEquation(), eqDisp);
+                generateQuadricMesh();
+                animate();
+            } else {
+                setTimeout(initApp, 100);
+            }
+        }
+        initApp();
+    </script>
+</body>
+
+</html>
