@@ -17,7 +17,7 @@ const container = document.getElementById('canvas-container');
 
 // Scene
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#0a0a0f');
+scene.background = new THREE.Color('#05070D');
 
 // Camera
 const camera = new THREE.PerspectiveCamera(
@@ -49,14 +49,14 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.05;
 
 // Lights — 3-point lighting
-scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+scene.add(new THREE.AmbientLight(0xffffff, 0.45));
 const dl1 = new THREE.DirectionalLight(0xffffff, 0.7);
 dl1.position.set(8, 12, 8);
 scene.add(dl1);
-const dl2 = new THREE.DirectionalLight(0x8888ff, 0.4);
+const dl2 = new THREE.DirectionalLight(0x9991ff, 0.35);
 dl2.position.set(-8, 8, -5);
 scene.add(dl2);
-const dl3 = new THREE.DirectionalLight(0xffffff, 0.3);
+const dl3 = new THREE.DirectionalLight(0xeef4ff, 0.25);
 dl3.position.set(0, -5, 8);
 scene.add(dl3);
 
@@ -67,7 +67,7 @@ const grid = new THREE.GridHelper(
     GRID_COLOR_PRIMARY,
     GRID_COLOR_SECONDARY
 );
-grid.material.opacity = 0.4;
+grid.material.opacity = 0.25;
 grid.material.transparent = true;
 scene.add(grid);
 
@@ -75,9 +75,9 @@ scene.add(grid);
 function createFullAxes(size) {
     const axesGroup = new THREE.Group();
     const axisData = [
-        { dir: new THREE.Vector3(1, 0, 0), color: 0xff4444, label: 'x', negLabel: '-x' },
-        { dir: new THREE.Vector3(0, 1, 0), color: 0x44ff44, label: 'z', negLabel: '-z' },
-        { dir: new THREE.Vector3(0, 0, 1), color: 0x4488ff, label: 'y', negLabel: '-y' },
+        { dir: new THREE.Vector3(1, 0, 0), color: 0xFB923C, label: 'x', negLabel: '-x' },
+        { dir: new THREE.Vector3(0, 1, 0), color: 0x2DD4BF, label: 'z', negLabel: '-z' },
+        { dir: new THREE.Vector3(0, 0, 1), color: 0x818CF8, label: 'y', negLabel: '-y' },
     ];
 
     for (const { dir, color, label, negLabel } of axisData) {

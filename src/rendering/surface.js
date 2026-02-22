@@ -47,7 +47,11 @@ export function generateQuadricMesh() {
     for (const geo of geometries) {
         geo.computeVertexNormals();
 
-        // Color by height
+        // Color by height — 3-stop gradient
+        const colorTop = new THREE.Color('#93C5FD'); // light periwinkle
+        const colorMid = new THREE.Color('#60A5FA'); // medium blue
+        const colorBot = new THREE.Color('#6366F1'); // indigo-violet
+
         const pos = geo.attributes.position;
         const colors = new Float32Array(pos.count * 3);
         let minY = Infinity;
@@ -60,8 +64,12 @@ export function generateQuadricMesh() {
         const rangeY = maxY - minY || 1;
         const col = new THREE.Color();
         for (let i = 0; i < pos.count; i++) {
-            const n = (pos.getY(i) - minY) / rangeY;
-            col.setHSL(0.7 - n * 0.4, 0.8, 0.45 + n * 0.15);
+            const n = (pos.getY(i) - minY) / rangeY; // 0 = bottom, 1 = top
+            if (n < 0.5) {
+                col.lerpColors(colorBot, colorMid, n * 2);
+            } else {
+                col.lerpColors(colorMid, colorTop, (n - 0.5) * 2);
+            }
             colors[i * 3] = col.r;
             colors[i * 3 + 1] = col.g;
             colors[i * 3 + 2] = col.b;

@@ -4,7 +4,10 @@
  */
 import * as THREE from 'three';
 import config from '../core/config.js';
-import { PARAMETRIC_RESOLUTION as res } from '../core/constants.js';
+import { PARAMETRIC_RESOLUTION as res, AXES_SIZE } from '../core/constants.js';
+
+/** Maximum extent for parametric surfaces — matches visible axis range. */
+const BOUND = AXES_SIZE;
 
 /**
  * Generic parametric mesh builder.
@@ -63,10 +66,12 @@ export function generateQuadricGeometries() {
             }, res, res)
         );
     } else if (type === 'hyperboloid1') {
+        // Limit t so that c*sinh(t) ≤ BOUND
+        const tMax = Math.asinh(BOUND / c);
         meshes.push(
             makeParametricMesh((u, v) => {
                 const theta = u * Math.PI * 2;
-                const t = (v - 0.5) * 6;
+                const t = (v - 0.5) * 2 * tMax;
                 return [
                     ch + a * Math.cosh(t) * Math.cos(theta),
                     ck + c * Math.sinh(t),
@@ -75,11 +80,13 @@ export function generateQuadricGeometries() {
             }, res, res)
         );
     } else if (type === 'hyperboloid2') {
+        // Limit t so that c*cosh(t) ≤ BOUND
+        const tMax = Math.acosh(BOUND / c);
         for (const sign of [1, -1]) {
             meshes.push(
                 makeParametricMesh((u, v) => {
                     const theta = u * Math.PI * 2;
-                    const t = v * 3;
+                    const t = v * tMax;
                     return [
                         ch + a * Math.sinh(t) * Math.cos(theta),
                         ck + sign * c * Math.cosh(t),
@@ -89,10 +96,12 @@ export function generateQuadricGeometries() {
             );
         }
     } else if (type === 'cone') {
+        // Limit t so that c*t ≤ BOUND
+        const tMax = BOUND / c;
         meshes.push(
             makeParametricMesh((u, v) => {
                 const theta = u * Math.PI * 2;
-                const t = v * 4;
+                const t = v * tMax;
                 return [
                     ch + a * t * Math.cos(theta),
                     ck + c * t,
@@ -103,7 +112,7 @@ export function generateQuadricGeometries() {
         meshes.push(
             makeParametricMesh((u, v) => {
                 const theta = u * Math.PI * 2;
-                const t = v * 4;
+                const t = v * tMax;
                 return [
                     ch + a * t * Math.cos(theta),
                     ck - c * t,
@@ -112,37 +121,44 @@ export function generateQuadricGeometries() {
             }, res, res / 2)
         );
     } else if (type === 'paraboloid_e') {
+        // Limit r so that z = r^2 ≤ BOUND
+        const rMax = Math.sqrt(BOUND);
         meshes.push(
             makeParametricMesh((u, v) => {
                 const theta = u * Math.PI * 2;
-                const r = v * 4;
+                const r = v * rMax;
                 const x = a * r * Math.cos(theta);
                 const y = b * r * Math.sin(theta);
                 return [ch + x, ck + (x * x) / (a * a) + (y * y) / (b * b), cl + y];
             }, res, res / 2)
         );
     } else if (type === 'paraboloid_h') {
+        // Limit x, y range to ±BOUND
+        const range = BOUND;
         meshes.push(
             makeParametricMesh((u, v) => {
-                const x = (u - 0.5) * 8;
-                const y = (v - 0.5) * 8;
+                const x = (u - 0.5) * 2 * range;
+                const y = (v - 0.5) * 2 * range;
                 return [ch + x, ck + (x * x) / (a * a) - (y * y) / (b * b), cl + y];
             }, res, res)
         );
     } else if (type === 'cylinder_e') {
+        // Cylinder height bounded by ±BOUND
         meshes.push(
             makeParametricMesh((u, v) => {
                 const theta = u * Math.PI * 2;
-                const hh = (v - 0.5) * 10;
+                const hh = (v - 0.5) * 2 * BOUND;
                 return [ch + a * Math.cos(theta), ck + hh, cl + b * Math.sin(theta)];
             }, res, res / 2)
         );
     } else if (type === 'cylinder_h') {
+        // Limit t so that a*cosh(t) ≤ BOUND, height ±BOUND
+        const tMax = Math.acosh(BOUND / a);
         for (const sign of [1, -1]) {
             meshes.push(
                 makeParametricMesh((u, v) => {
-                    const t = (u - 0.5) * 6;
-                    const hh = (v - 0.5) * 10;
+                    const t = (u - 0.5) * 2 * tMax;
+                    const hh = (v - 0.5) * 2 * BOUND;
                     return [
                         ch + sign * a * Math.cosh(t),
                         ck + hh,
@@ -152,10 +168,11 @@ export function generateQuadricGeometries() {
             );
         }
     } else if (type === 'cylinder_p') {
+        // Limit x range to ±BOUND, height ±BOUND
         meshes.push(
             makeParametricMesh((u, v) => {
-                const x = (u - 0.5) * 8;
-                const hh = (v - 0.5) * 10;
+                const x = (u - 0.5) * 2 * BOUND;
+                const hh = (v - 0.5) * 2 * BOUND;
                 return [ch + x, ck + hh, cl + (x * x) / (4 * a)];
             }, res, res / 2)
         );

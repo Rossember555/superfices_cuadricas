@@ -17,7 +17,7 @@ function setupToggle(toggleId, key, onToggle) {
         onToggle();
         const on = config[key === 'wireframe' ? 'wireframe' : key === 'transparent' ? 'transparent' : 'showSurface'];
         dot.style.transform = on ? 'translateX(16px)' : '';
-        bg.style.background = on ? '#6366f1' : '';
+        bg.style.background = on ? '#6C63FF' : '';
     });
 }
 

@@ -49,21 +49,21 @@
                     </h3>
                     <div class="param-box">
                         <div class="param-row">
-                            <span class="param-label text-indigo">a</span>
+                            <span class="param-label text-param-a" data-latex="a"></span>
                             <input type="range" id="param-a" min="0.5" max="5" step="0.1" value="2"
-                                class="param-slider accent-indigo">
+                                class="param-slider">
                             <span id="val-a" class="param-value">2.0</span>
                         </div>
                         <div class="param-row">
-                            <span class="param-label text-violet">b</span>
+                            <span class="param-label text-param-b" data-latex="b"></span>
                             <input type="range" id="param-b" min="0.5" max="5" step="0.1" value="2"
-                                class="param-slider accent-violet">
+                                class="param-slider">
                             <span id="val-b" class="param-value">2.0</span>
                         </div>
                         <div id="param-c-row" class="param-row">
-                            <span class="param-label text-fuchsia">c</span>
+                            <span class="param-label text-param-c" data-latex="c"></span>
                             <input type="range" id="param-c" min="0.5" max="5" step="0.1" value="3"
-                                class="param-slider accent-fuchsia">
+                                class="param-slider">
                             <span id="val-c" class="param-value">3.0</span>
                         </div>
                     </div>
@@ -72,25 +72,26 @@
                 <!-- Center -->
                 <div>
                     <h3 class="section-title">
-                        <i data-lucide="move-3d"></i> Centro (h, k, l)
+                        <i data-lucide="move-3d"></i> Centro <span data-latex="(h,\, k,\, l)"
+                            class="section-title-latex"></span>
                     </h3>
                     <div class="param-box">
                         <div class="param-row">
-                            <span class="param-label text-amber">h</span>
+                            <span class="param-label text-center-h" data-latex="h"></span>
                             <input type="range" id="center-h" min="-5" max="5" step="0.1" value="0"
-                                class="param-slider accent-amber">
+                                class="param-slider">
                             <span id="val-h" class="param-value">0.0</span>
                         </div>
                         <div class="param-row">
-                            <span class="param-label text-orange">k</span>
+                            <span class="param-label text-center-k" data-latex="k"></span>
                             <input type="range" id="center-k" min="-5" max="5" step="0.1" value="0"
-                                class="param-slider accent-orange">
+                                class="param-slider">
                             <span id="val-k" class="param-value">0.0</span>
                         </div>
                         <div class="param-row">
-                            <span class="param-label text-yellow">l</span>
+                            <span class="param-label text-center-l" data-latex="l"></span>
                             <input type="range" id="center-l" min="-5" max="5" step="0.1" value="0"
-                                class="param-slider accent-yellow">
+                                class="param-slider">
                             <span id="val-l" class="param-value">0.0</span>
                         </div>
                     </div>
@@ -105,38 +106,38 @@
                         <div class="trace-row">
                             <div class="trace-header">
                                 <label class="trace-check-label">
-                                    <input type="checkbox" id="trace-x-check" class="trace-check accent-rose">
-                                    <span class="trace-axis-name text-rose">x = k</span>
+                                    <input type="checkbox" id="trace-x-check" class="trace-check accent-axis-x">
+                                    <span class="trace-axis-name text-axis-x" data-latex="x = k"></span>
                                 </label>
                                 <span id="trace-x-val" class="trace-val">0.0</span>
                             </div>
                             <input type="range" id="trace-x-slider" min="-5" max="5" step="0.1" value="0"
-                                class="accent-rose" style="width:100%;">
-                            <div id="trace-x-info" class="trace-label text-rose hidden"></div>
+                                class="accent-axis-x" style="width:100%;">
+                            <div id="trace-x-info" class="trace-label text-axis-x hidden"></div>
                         </div>
                         <div class="trace-row">
                             <div class="trace-header">
                                 <label class="trace-check-label">
-                                    <input type="checkbox" id="trace-y-check" class="trace-check accent-sky">
-                                    <span class="trace-axis-name text-sky">y = k</span>
+                                    <input type="checkbox" id="trace-y-check" class="trace-check accent-axis-y">
+                                    <span class="trace-axis-name text-axis-y" data-latex="y = k"></span>
                                 </label>
                                 <span id="trace-y-val" class="trace-val">0.0</span>
                             </div>
                             <input type="range" id="trace-y-slider" min="-5" max="5" step="0.1" value="0"
-                                class="accent-sky" style="width:100%;">
-                            <div id="trace-y-info" class="trace-label text-sky hidden"></div>
+                                class="accent-axis-y" style="width:100%;">
+                            <div id="trace-y-info" class="trace-label text-axis-y hidden"></div>
                         </div>
                         <div class="trace-row">
                             <div class="trace-header">
                                 <label class="trace-check-label">
-                                    <input type="checkbox" id="trace-z-check" class="trace-check accent-emerald">
-                                    <span class="trace-axis-name text-emerald">z = k</span>
+                                    <input type="checkbox" id="trace-z-check" class="trace-check accent-axis-z">
+                                    <span class="trace-axis-name text-axis-z" data-latex="z = k"></span>
                                 </label>
                                 <span id="trace-z-val" class="trace-val">0.0</span>
                             </div>
                             <input type="range" id="trace-z-slider" min="-5" max="5" step="0.1" value="0"
-                                class="accent-emerald" style="width:100%;">
-                            <div id="trace-z-info" class="trace-label text-emerald hidden"></div>
+                                class="accent-axis-z" style="width:100%;">
+                            <div id="trace-z-info" class="trace-label text-axis-z hidden"></div>
                         </div>
                     </div>
                 </div>
@@ -149,7 +150,7 @@
                     <div style="display:flex;flex-direction:column;gap:8px;">
                         <div class="toggle-row" id="toggle-surface">
                             <span class="toggle-label">Mostrar Superficie</span>
-                            <div class="toggle-track" id="surface-bg" style="background:#6366f1;">
+                            <div class="toggle-track" id="surface-bg" style="background:#6C63FF;">
                                 <div class="toggle-dot" id="surface-dot" style="transform:translateX(16px);"></div>
                             </div>
                         </div>
@@ -174,6 +175,10 @@
             </div>
         </div>
     </div>
+
+    <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Abrir panel de controles">
+        <i data-lucide="sliders-horizontal"></i>
+    </button>
 
     <script type="module" src="/src/main.js"></script>
 </body>
